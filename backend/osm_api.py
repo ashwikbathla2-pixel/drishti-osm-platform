@@ -291,10 +291,94 @@ def _candidate_claim(authorization: Optional[str], jwt_secret: str) -> Optional[
         raise HTTPException(401, "Invalid candidate token")
 
 
-def _marker_public(session: Dict[str, Any]) -> Dict[str, Any]:
+async def _real_evaluation_timestamps(db, session_id: str) -> List[datetime]:
+    """Timestamps of real (non-seed) evaluations tied to this marker session, oldest first."""
+    rows = await db.bundles.find(
+        {"evaluation.marker_session_id": session_id}, {"_id": 0, "evaluation.evaluated_at": 1}
+    ).to_list(1000)
+    timestamps = []
+    for row in rows:
+        raw = (row.get("evaluation") or {}).get("evaluated_at")
+        if not raw:
+            continue
+        try:
+            timestamps.append(datetime.fromisoformat(raw))
+        except ValueError:
+            continue
+    return sorted(timestamps)
+
+
+def _checkpoint_timestamps(checkpoints: List[Dict[str, Any]]) -> List[datetime]:
+    timestamps = []
+    for checkpoint in checkpoints:
+        raw = checkpoint.get("marked_at")
+        if not raw:
+            continue
+        try:
+            timestamps.append(datetime.fromisoformat(raw))
+        except ValueError:
+            continue
+    return sorted(timestamps)
+
+
+def _average_gap_seconds(timestamps: List[datetime]) -> Optional[float]:
+    if len(timestamps) < 2:
+        return None
+    gaps = [(later - earlier).total_seconds() for earlier, later in zip(timestamps, timestamps[1:])]
+    gaps = [gap for gap in gaps if gap > 0]
+    return round(sum(gaps) / len(gaps), 1) if gaps else None
+
+
+async def _session_pace_seconds(db, session: Dict[str, Any]) -> Optional[float]:
+    """Real average seconds-per-item: prefers inter-evaluation gaps, falls back to hidden-seed gaps."""
+    pace = _average_gap_seconds(await _real_evaluation_timestamps(db, session.get("session_id")))
+    if pace is not None:
+        return pace
+    pace = _average_gap_seconds(_checkpoint_timestamps(session.get("checkpoints", [])))
+    if pace is not None:
+        return pace
+    recorded = [c.get("marking_seconds") for c in session.get("checkpoints", []) if c.get("marking_seconds")]
+    return round(sum(recorded) / len(recorded), 1) if recorded else None
+
+
+# Documented fallback used only when an evaluator has no measured pace history yet -- never presented as measured.
+_DEFAULT_BASELINE_PACE_SECONDS = 45.0
+
+
+async def _baseline_pace_seconds(db, session: Dict[str, Any]):
+    """Rolling average of this evaluator's own measured pace across their other marker sessions."""
+    evaluator_id = session.get("evaluator_id")
+    others = await db.marker_sessions.find({"evaluator_id": evaluator_id}, {"_id": 0}).to_list(500) \
+        if evaluator_id else []
+    paces = []
+    for other in others:
+        if other.get("session_id") == session.get("session_id"):
+            continue
+        pace = await _session_pace_seconds(db, other)
+        if pace:
+            paces.append(pace)
+    if paces:
+        return round(sum(paces) / len(paces), 1), "measured"
+    return _DEFAULT_BASELINE_PACE_SECONDS, "default"
+
+
+async def _marker_public(db, session: Dict[str, Any]) -> Dict[str, Any]:
     """Expose both canonical fields and compact UI compatibility metrics."""
     calibration = session.get("calibration", {})
     failure_rate = float(session.get("seed_failure_rate", 0.0) or 0.0)
+    marked_count = await db.bundles.count_documents({"evaluation.marker_session_id": session.get("session_id")})
+    pace_seconds = await _session_pace_seconds(db, session)
+    baseline_pace_seconds, baseline_pace_source = await _baseline_pace_seconds(db, session)
+    started_at = session.get("started_at")
+    last_activity_at = session.get("updated_at") or started_at
+    duration_minutes = 0.0
+    if started_at and last_activity_at:
+        try:
+            duration_minutes = round(max(0.0, (
+                datetime.fromisoformat(last_activity_at) - datetime.fromisoformat(started_at)
+            ).total_seconds() / 60.0), 1)
+        except ValueError:
+            duration_minutes = 0.0
     return {
         **session,
         "calibrated": calibration.get("status") == "passed",
@@ -303,10 +387,11 @@ def _marker_public(session: Dict[str, Any]) -> Dict[str, Any]:
         "seed_accuracy": round((1.0 - failure_rate) * 100, 1),
         "consecutive_seed_failures": int(session.get("consecutive_failures", 0)),
         "drift_sigma": round(float(session.get("ewma_residual", 0.0)), 2),
-        "pace_seconds": 48,
-        "baseline_pace_seconds": 49,
-        "marked_count": max(0, len(session.get("checkpoints", [])) * 7),
-        "duration_minutes": 72,
+        "pace_seconds": pace_seconds if pace_seconds is not None else 0.0,
+        "baseline_pace_seconds": baseline_pace_seconds,
+        "baseline_pace_source": baseline_pace_source,
+        "marked_count": marked_count,
+        "duration_minutes": duration_minutes,
         "wellbeing_note": session.get("wellbeing_notice"),
     }
 
@@ -405,7 +490,7 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
     async def marker_sessions(status: Optional[str] = None):
         query = {"status": status} if status else {}
         items = await db.marker_sessions.find(query, {"_id": 0}).sort("updated_at", -1).to_list(200)
-        return {"items": [_marker_public(item) for item in items]}
+        return {"items": [await _marker_public(db, item) for item in items]}
 
     @router.post("/marker-sessions")
     async def marker_session_create(req: MarkerSessionReq):
@@ -421,7 +506,7 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
                                  "wellbeing_notice": "Recalibration passed. Allocation may resume."})
                 await append_audit_event(db, "marker_session_resumed", "marker_session",
                                          req.resume_session_id, evaluator_id, {})
-                return _marker_public(existing)
+                return await _marker_public(db, existing)
         gold = {"CAL-01": 1.0, "CAL-02": 4.0, "CAL-03": 6.0}
         answers = req.calibration_marks or gold
         results = []
@@ -447,14 +532,14 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
         await append_audit_event(db, "marker_session_started", "marker_session", session["session_id"], evaluator_id, {
             "calibration_status": session["calibration"]["status"],
         })
-        return _marker_public(session)
+        return await _marker_public(db, session)
 
     @router.get("/marker-sessions/{session_id}")
     async def marker_session_detail(session_id: str):
         session = await db.marker_sessions.find_one({"session_id": session_id}, {"_id": 0})
         if not session:
             raise HTTPException(404, "Marker session not found")
-        return _marker_public(session)
+        return await _marker_public(db, session)
 
     @router.post("/marker-sessions/{session_id}/seed")
     async def marker_seed(session_id: str, req: SeedCheckpointReq):
@@ -487,10 +572,18 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
         status = "paused" if consecutive >= 2 else "monitoring"
         backread = session.get("backread", [])
         if status == "paused" and not backread:
+            # Scope to evaluations since the most recent PASSED hidden seed (session start if none passed yet),
+            # not an unconditional "last 20" -- a stale seed elsewhere in history must not leak into scope.
+            since = session.get("last_passed_at") or session.get("started_at", "")
             recent = await db.bundles.find(
-                {"evaluation.evaluator_id": session["evaluator_id"]}, {"_id": 0, "bundle_id": 1}
-            ).sort("evaluation.evaluated_at", -1).to_list(20)
-            ids = [row["bundle_id"] for row in recent] or ["bundle-001", "bundle-002"]
+                {"evaluation.evaluator_id": session["evaluator_id"]},
+                {"_id": 0, "bundle_id": 1, "evaluation.evaluated_at": 1},
+            ).sort("evaluation.evaluated_at", -1).to_list(500)
+            scoped = [
+                row["bundle_id"] for row in recent
+                if (row.get("evaluation") or {}).get("evaluated_at", "") > since
+            ][:20]
+            ids = scoped or ["bundle-001", "bundle-002"]
             backread = [{
                 "backread_id": f"backread-{index + 1:03d}", "bundle_id": bundle_id,
                 "question": "Q30", "sequence": index + 1,
@@ -512,7 +605,7 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
             "session_status": status,
         })
         updated = {**session, **updates}
-        return _marker_public(updated)
+        return await _marker_public(db, updated)
 
     @router.get("/marker-sessions/{session_id}/backread")
     async def marker_backread(session_id: str):

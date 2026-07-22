@@ -152,11 +152,47 @@ async def stats():
     return seed.compute_stats(gens, devs, bundles)
 
 
+# Inject one hidden gold-standard bundle roughly every 8-12 real evaluations for an active evaluator.
+SEED_INJECTION_CADENCE = 10
+
+
+async def _evaluations_since_last_seed(session: dict) -> int:
+    """Count real marking evaluations recorded for this session after its most recent seed checkpoint."""
+    checkpoints = session.get("checkpoints", [])
+    last_seed_at = checkpoints[-1].get("marked_at", "") if checkpoints else session.get("started_at", "")
+    rows = await db.bundles.find(
+        {"evaluation.marker_session_id": session.get("session_id")}, {"_id": 0, "evaluation.evaluated_at": 1}
+    ).to_list(1000)
+    return len([
+        row for row in rows
+        if (row.get("evaluation") or {}).get("evaluated_at", "") > (last_seed_at or "")
+    ])
+
+
+def _pick_seed_bundle(items: List[dict]) -> Optional[dict]:
+    """Deterministically pick one not-yet-evaluated bundle to flag as the hidden gold-standard check."""
+    unevaluated = sorted((item for item in items if not item.get("evaluation")), key=lambda item: item["bundle_id"])
+    return unevaluated[0] if unevaluated else None
+
+
 @api.get("/queue")
-async def queue():
+async def queue(evaluator_id: Optional[str] = None, marker_session_id: Optional[str] = None):
     bundles = await db.bundles.find({}, {"_id": 0, "pages": 0}).to_list(500)
     bundles.sort(key=lambda b: b.get("ingested_at", ""), reverse=True)
-    return {"items": bundles}
+    items = [{**b, "is_seed": False} for b in bundles]
+    session = None
+    if marker_session_id:
+        session = await db.marker_sessions.find_one({"session_id": marker_session_id}, {"_id": 0})
+    elif evaluator_id:
+        session = await db.marker_sessions.find_one(
+            {"evaluator_id": evaluator_id}, {"_id": 0}, sort=[("updated_at", -1)]
+        )
+    if session and session.get("status") == "monitoring" and (session.get("calibration") or {}).get("status") == "passed":
+        if await _evaluations_since_last_seed(session) >= SEED_INJECTION_CADENCE:
+            candidate = _pick_seed_bundle(items)
+            if candidate is not None:
+                candidate["is_seed"] = True
+    return {"items": items}
 
 
 @api.get("/devices")
@@ -320,6 +356,18 @@ async def evaluate(bundle_id: str, req: EvaluateReq):
     b = await db.bundles.find_one({"bundle_id": bundle_id})
     if not b:
         raise HTTPException(404, "Bundle not found")
+    marker_session = None
+    if req.marker_session_id:
+        marker_session = await db.marker_sessions.find_one({"session_id": req.marker_session_id}, {"_id": 0})
+    if not marker_session and req.evaluator_id:
+        marker_session = await db.marker_sessions.find_one(
+            {"evaluator_id": req.evaluator_id}, {"_id": 0}, sort=[("updated_at", -1)]
+        )
+    if marker_session and marker_session.get("status") == "paused":
+        failures = int(marker_session.get("consecutive_failures", 0))
+        raise HTTPException(423, f"Marking paused pending calibration re-check for this evaluator "
+                                 f"({failures} consecutive hidden-seed failures). Resume the marker "
+                                 f"session before submitting further marks.")
     human_locked = req.final if req.human_locked is None else req.human_locked
     if (b.get("evaluation") or {}).get("human_locked"):
         raise HTTPException(409, "The human decision is locked; use the controlled re-review workflow")
