@@ -3,8 +3,13 @@
  * Bayer 8x8 ordered dither + quantization as the reference RetroEffect.
  * Rendered without @react-three/fiber intrinsics so the visual editor's
  * source-attribute injection can't break the WebGL scene.
+ *
+ * Elevation pass: damped mouse response (critically-smoothed lerp),
+ * render gating when offscreen / tab hidden, and a graceful static
+ * champagne fallback when WebGL is unavailable, the context is lost,
+ * or the visitor prefers reduced motion.
  */
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import * as THREE from "three";
 import "./dither.css";
 
@@ -138,22 +143,43 @@ export default function Dither({
   mouseRadius = 1,
 }) {
   const containerRef = useRef(null);
+  const [fallback, setFallback] = useState(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
 
   useEffect(() => {
+    if (fallback) return undefined;
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+      if (!renderer.getContext()) throw new Error("WebGL context unavailable");
     } catch (e) {
-      return;
+      if (renderer) {
+        try { renderer.dispose(); } catch (disposeError) { /* already unusable */ }
+      }
+      setFallback(true);
+      return undefined;
     }
     renderer.setPixelRatio(1);
     container.appendChild(renderer.domElement);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
+
+    const onContextLost = (event) => {
+      event.preventDefault();
+      setFallback(true);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, -10, 10);
@@ -166,7 +192,7 @@ export default function Dither({
       waveFrequency: { value: waveFrequency },
       waveAmplitude: { value: waveAmplitude },
       waveColor: { value: new THREE.Color(waveColor[0], waveColor[1], waveColor[2]) },
-      mousePos: { value: new THREE.Vector2(0, 0) },
+      mousePos: { value: new THREE.Vector2(-9999, -9999) },
       enableMouseInteraction: { value: enableMouseInteraction ? 1 : 0 },
       mouseRadius: { value: mouseRadius },
       colorNum: { value: colorNum },
@@ -191,33 +217,63 @@ export default function Dither({
     resize();
     window.addEventListener("resize", resize);
 
+    // Damped mouse response: track the pointer on window (overlay layers sit
+    // above the canvas), then ease the uniform toward the target each frame.
+    const mouseTarget = new THREE.Vector2(-9999, -9999);
     const onMove = (e) => {
       if (!enableMouseInteraction) return;
       const rect = renderer.domElement.getBoundingClientRect();
-      uniforms.mousePos.value.set(e.clientX - rect.left, e.clientY - rect.top);
+      mouseTarget.set(e.clientX - rect.left, e.clientY - rect.top);
     };
-    renderer.domElement.addEventListener("pointermove", onMove);
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    // Render gating: skip frames while the hero is offscreen or the tab hidden.
+    let inView = true;
+    let tabVisible = !document.hidden;
+    const io = new IntersectionObserver((entries) => {
+      inView = entries[0] ? entries[0].isIntersecting : true;
+    }, { threshold: 0 });
+    io.observe(container);
+    const onVisibility = () => { tabVisible = !document.hidden; };
+    document.addEventListener("visibilitychange", onVisibility);
 
     const start = performance.now();
     let raf;
     const loop = () => {
-      if (!disableAnimation) uniforms.time.value = (performance.now() - start) / 1000;
-      renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
+      if (!inView || !tabVisible) return;
+      if (!disableAnimation) uniforms.time.value = (performance.now() - start) / 1000;
+      if (enableMouseInteraction) {
+        // First pointer event snaps (avoids a visible sweep from offscreen),
+        // afterwards the response is critically damped for a liquid feel.
+        const current = uniforms.mousePos.value;
+        if (current.x < -5000 && mouseTarget.x > -5000) current.copy(mouseTarget);
+        else current.lerp(mouseTarget, 0.08);
+      }
+      renderer.render(scene, camera);
     };
     loop();
 
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", resize);
-      renderer.domElement.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointermove", onMove);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       material.dispose();
       quad.geometry.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waveSpeed, waveFrequency, waveAmplitude, colorNum, pixelSize, enableMouseInteraction, mouseRadius, disableAnimation]);
+  }, [waveSpeed, waveFrequency, waveAmplitude, colorNum, pixelSize, enableMouseInteraction, mouseRadius, disableAnimation, fallback]);
 
-  return <div ref={containerRef} className="dither-container" />;
+  return (
+    <div
+      ref={containerRef}
+      className={`dither-container${fallback ? " dither-fallback" : ""}`}
+      aria-hidden="true"
+    />
+  );
 }

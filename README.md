@@ -18,6 +18,8 @@ grades it against an 80-mark scheme, and lets a human and a machine argue about 
 
 </div>
 
+> **Design handoff:** Start with [UI_UX_HANDOFF.md](UI_UX_HANDOFF.md) for the product story, route map, next features, visual system, imagery brief and demo flow. See [DISCLAIMER.md](DISCLAIMER.md) before using board materials or real candidate data.
+
 ---
 
 > **drishti** *(दृष्टि, n.)* — sight; the focused gaze. In yoga, the single point your eyes hold so the rest of the world goes quiet.

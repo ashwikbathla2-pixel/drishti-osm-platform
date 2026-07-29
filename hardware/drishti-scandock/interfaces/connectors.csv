@@ -1,0 +1,53 @@
+Connector,Pin,Signal,Domain,DirectionFromController,RequiredSafeState,CableOrMate,Notes
+J1,1,LED_24V_IN,24V,Input,Disconnected safe,Molex Mini-Fit Jr keyed mate,Certified 24 V SELV source only
+J1,2,LED_24V_RETURN,GND,Return,N/A,Molex Mini-Fit Jr keyed mate,Meets logic ground only at protected star
+J2,1,LED_L_TOP_P,LED_POWER,Output,Off,JST VHR-2N,Locking keyed two-wire LED cable
+J2,2,LED_L_TOP_N,LED_RETURN,Return,N/A,JST VHR-2N,Do not connect to chassis at light bar
+J3,1,LED_L_SIDE_P,LED_POWER,Output,Off,JST VHR-2N,Locking keyed two-wire LED cable
+J3,2,LED_L_SIDE_N,LED_RETURN,Return,N/A,JST VHR-2N,Do not connect to chassis at light bar
+J4,1,LED_R_TOP_P,LED_POWER,Output,Off,JST VHR-2N,Locking keyed two-wire LED cable
+J4,2,LED_R_TOP_N,LED_RETURN,Return,N/A,JST VHR-2N,Do not connect to chassis at light bar
+J5,1,LED_R_SIDE_P,LED_POWER,Output,Off,JST VHR-2N,Locking keyed two-wire LED cable
+J5,2,LED_R_SIDE_N,LED_RETURN,Return,N/A,JST VHR-2N,Do not connect to chassis at light bar
+J6,1,HEAD_L_5V,5V,Output,Current limited,Molex Micro-Fit 43025-0800,Pair with pin 2
+J6,2,HEAD_L_GND,GND,Return,N/A,Molex Micro-Fit 43025-0800,Pair with pin 1
+J6,3,HEAD_L_SDA_P,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 4; 100 Ohm terminated at both ends
+J6,4,HEAD_L_SDA_N,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 3; 100 Ohm terminated at both ends
+J6,5,HEAD_L_SCL_P,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 6; 100 Ohm terminated at both ends
+J6,6,HEAD_L_SCL_N,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 5; 100 Ohm terminated at both ends
+J6,7,HEAD_L_SHIELD,CHASSIS,Shield,N/A,Molex Micro-Fit 43025-0800,RC bond option at controller only
+J6,8,HEAD_L_ID,3V3,Input,Pullup,Molex Micro-Fit 43025-0800,Resistor-coded head identity and cable-open detection
+J7,1,HEAD_R_5V,5V,Output,Current limited,Molex Micro-Fit 43025-0800,Pair with pin 2
+J7,2,HEAD_R_GND,GND,Return,N/A,Molex Micro-Fit 43025-0800,Pair with pin 1
+J7,3,HEAD_R_SDA_P,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 4; 100 Ohm terminated at both ends
+J7,4,HEAD_R_SDA_N,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 3; 100 Ohm terminated at both ends
+J7,5,HEAD_R_SCL_P,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 6; 100 Ohm terminated at both ends
+J7,6,HEAD_R_SCL_N,DI2C,Bidirectional,High,Molex Micro-Fit 43025-0800,Twisted with pin 5; 100 Ohm terminated at both ends
+J7,7,HEAD_R_SHIELD,CHASSIS,Shield,N/A,Molex Micro-Fit 43025-0800,RC bond option at controller only
+J7,8,HEAD_R_ID,3V3,Input,Pullup,Molex Micro-Fit 43025-0800,Resistor-coded head identity and cable-open detection
+J8,1-40,CM5_GPIO_HEADER,MIXED,Bidirectional,All LED enables low,Samtec ESQ-120-14-G-D,Only pins listed in cm5-gpio-map.csv are connected
+J9,1,SWD_VREF,3V3,Output,N/A,Tag-Connect TC2030-IDC-NL,Manufacturing/service only
+J9,2,SWDIO,3V3,Bidirectional,HighZ,Tag-Connect TC2030-IDC-NL,Manufacturing/service only
+J9,3,NRST,3V3,Input,High,Tag-Connect TC2030-IDC-NL,Manufacturing/service only
+J9,4,SWCLK,3V3,Input,Low,Tag-Connect TC2030-IDC-NL,Manufacturing/service only
+J9,5,GND,GND,Return,N/A,Tag-Connect TC2030-IDC-NL,Manufacturing/service only
+J9,6,SWO_UART_TX,3V3,Output,High,Tag-Connect TC2030-IDC-NL,Trace output or service UART
+J10,1,PEDAL_SENSE,DRY_CONTACT,Input,Open safe,Phoenix MC 1.5 two-way mate,Contact closure requests capture; no external voltage
+J10,2,PEDAL_RETURN,GND,Return,N/A,Phoenix MC 1.5 two-way mate,1 mA nominal wetting current
+J11,1,INTERLOCK_NC_SENSE,DRY_CONTACT,Input,Open forces LED off,Phoenix MC 1.5 two-way mate,Normally closed loop
+J11,2,INTERLOCK_NC_RETURN,GND,Return,N/A,Phoenix MC 1.5 two-way mate,Broken wire is safe-off
+J12,1,TAMPER_SENSE,DRY_CONTACT,Input,Open records tamper,Phoenix MC 1.5 two-way mate,Does not independently claim anti-tamper assurance
+J12,2,TAMPER_RETURN,GND,Return,N/A,Phoenix MC 1.5 two-way mate,Debounced and timestamped
+J13,1,PAGE_PRESENT_L,DRY_CONTACT,Input,Open not-present,Phoenix MC 1.5 two-way mate,Optional optical or mechanical switch dry contact
+J13,2,INPUT_RETURN,GND,Return,N/A,Phoenix MC 1.5 two-way mate,Common return
+J14,1,PAGE_PRESENT_R,DRY_CONTACT,Input,Open not-present,Phoenix MC 1.5 two-way mate,Optional optical or mechanical switch dry contact
+J14,2,INPUT_RETURN,GND,Return,N/A,Phoenix MC 1.5 two-way mate,Common return
+J15,1,NTC_L_TOP,ANALOG,Input,Open fault,JST PHR-2,10 kOhm B3950 starting assumption
+J15,2,NTC_RETURN,GND,Return,N/A,JST PHR-2,Confirm thermistor before divider selection
+J16,1,NTC_L_SIDE,ANALOG,Input,Open fault,JST PHR-2,10 kOhm B3950 starting assumption
+J16,2,NTC_RETURN,GND,Return,N/A,JST PHR-2,Confirm thermistor before divider selection
+J17,1,NTC_R_TOP,ANALOG,Input,Open fault,JST PHR-2,10 kOhm B3950 starting assumption
+J17,2,NTC_RETURN,GND,Return,N/A,JST PHR-2,Confirm thermistor before divider selection
+J18,1,NTC_R_SIDE,ANALOG,Input,Open fault,JST PHR-2,10 kOhm B3950 starting assumption
+J18,2,NTC_RETURN,GND,Return,N/A,JST PHR-2,Confirm thermistor before divider selection
+

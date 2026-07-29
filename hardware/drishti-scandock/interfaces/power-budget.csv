@@ -1,0 +1,13 @@
+Rail,Load,TypicalW,DesignMaxW,SuppliedBy,CapacityW,Notes
+24V_LED,LED_L_TOP,6.3,10.0,24V_3A_ADAPTER,72.0,18 V nominal string at 350 mA; 500 mA configured ceiling
+24V_LED,LED_L_SIDE,6.3,10.0,24V_3A_ADAPTER,72.0,18 V nominal string at 350 mA; 500 mA configured ceiling
+24V_LED,LED_R_TOP,6.3,10.0,24V_3A_ADAPTER,72.0,18 V nominal string at 350 mA; 500 mA configured ceiling
+24V_LED,LED_R_SIDE,6.3,10.0,24V_3A_ADAPTER,72.0,18 V nominal string at 350 mA; 500 mA configured ceiling
+24V_LED,Driver_and_input_loss,3.0,6.0,24V_3A_ADAPTER,72.0,Includes Schottky loss and conservative converter loss
+5V_AUX,MCU_security_logic,0.35,0.60,CM5IO_5V_HEADER,3.75,MCU secure element mux buffers and indicators
+5V_AUX,Left_flatness_head,0.40,0.75,CM5IO_5V_HEADER,3.75,Includes remote differential adapter and startup allowance
+5V_AUX,Right_flatness_head,0.40,0.75,CM5IO_5V_HEADER,3.75,Includes remote differential adapter and startup allowance
+5V_AUX,Regulator_and_misc_loss,0.20,0.40,CM5IO_5V_HEADER,3.75,Protected by 0.75 A controller fuse
+5V_COMPUTE,CM5_and_IO_board,12.0,25.0,RPI_27W_USBC,27.0,Separate path; not routed through controller
+5V_COMPUTE,Two_HQ_cameras,1.5,2.0,RPI_27W_USBC,27.0,Included when sizing official compute supply; confirm measured total
+

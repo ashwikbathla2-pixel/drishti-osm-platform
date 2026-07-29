@@ -1,0 +1,67 @@
+{
+  "manifest_version": 1,
+  "project": "Drishti ScanDock",
+  "design_status": "architecture_scaffold_unvalidated",
+  "captured_on": "2026-07-25",
+  "tooling_observation": {
+    "local_kicad_installed": false,
+    "target_tool": "KiCad 9.x",
+    "validation_performed": false
+  },
+  "official_references": [
+    {
+      "title": "Raspberry Pi Compute Module 5 datasheet",
+      "url": "https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf",
+      "publisher": "Raspberry Pi Ltd"
+    },
+    {
+      "title": "Raspberry Pi Compute Module 5 IO Board datasheet",
+      "url": "https://datasheets.raspberrypi.com/cm5/cm5io-datasheet.pdf",
+      "publisher": "Raspberry Pi Ltd"
+    },
+    {
+      "title": "CM5 IO Board design-files portal",
+      "url": "https://pip.raspberrypi.com/categories/1098-design-files",
+      "publisher": "Raspberry Pi Ltd"
+    },
+    {
+      "title": "CM5 IO Board revision 2 KiCad archive",
+      "url": "https://pip-assets.raspberrypi.com/categories/1098-design-files/documents/RP-008099-DD-1-CM5%20IO%20Board%2C%20revision%202%2C%20KiCAD%20files..zip",
+      "publisher": "Raspberry Pi Ltd",
+      "archive_bytes": 3607418,
+      "sha256": "48b14a6757b0edc0ac110331445f35a4212b5ce432bdcec6605c99431b59496b",
+      "copied_into_repository": false
+    }
+  ],
+  "observed_reference_archive": {
+    "readme_statement": "These files have been created in version 9 of KiCAD.",
+    "schematic_file_version": 20250114,
+    "pcb_file_version": 20241229,
+    "generator_version": "9.0",
+    "project_local_symbol_library": "CM5IO.kicad_sym",
+    "cm5_symbol": "ComputeModule5-CM5",
+    "project_local_footprint_library": "CM5IO.pretty",
+    "cm5_footprint": "Raspberry-Pi-5-Compute-Module.kicad_mod",
+    "cm5_connector_field": "2x 10164227-1001A1RLF",
+    "library_table_version": 7,
+    "reference_board_layer_count": 4
+  },
+  "format_basis_for_scaffold": {
+    "schematic_file_version": 20250114,
+    "pcb_file_version": 20241229,
+    "project_meta_version": 3,
+    "net_settings_version": 4,
+    "library_table_version": 7
+  },
+  "prohibited_claims_until_validated": [
+    "KiCad opens and round-trips the project without modification or errors",
+    "ERC passes",
+    "DRC passes",
+    "CM5 connector pin mapping is correct",
+    "controlled impedance is correct",
+    "power and thermal budgets are safe",
+    "the board is manufacturable",
+    "the design meets EMC, safety, or regulatory requirements"
+  ]
+}
+

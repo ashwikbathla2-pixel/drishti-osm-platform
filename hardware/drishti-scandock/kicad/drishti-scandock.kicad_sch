@@ -1,0 +1,22 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "1f2f2004-b207-4dbe-977c-4fd99d7da65a")
+	(paper "A4")
+	(title_block
+		(title "Drishti ScanDock — CM5 Scanner Carrier")
+		(rev "A0-SCAFFOLD")
+		(company "Drishti")
+		(comment 1 "ARCHITECTURE SCAFFOLD — NOT FOR FABRICATION")
+		(comment 2 "Electrical design, review, ERC and DRC are pending")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)
+

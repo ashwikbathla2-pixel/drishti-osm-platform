@@ -1,0 +1,21 @@
+PhysicalPin,BCMName,DirectionAtCM5,Signal,SafeBootState,ElectricalNotes
+2,5V,PowerOut,CTRL_5V_AUX,N/A,Protected on controller by F2; controller budget is capped at 0.75 A
+4,5V,PowerOut,CTRL_5V_AUX,N/A,Paralleled with pin 2 only through the same protected net
+6,GND,PowerReturn,GND,N/A,Logic return
+9,GND,PowerReturn,GND,N/A,Logic return
+11,GPIO17,Output,HOST_ARM,Low,Controller has 100 kOhm pulldown; must be asserted only for an active transaction
+13,GPIO27,Input,MCU_READY,Low,Controller drives push-pull only after rails and interlocks are valid
+15,GPIO22,Input,MCU_FAULT_N,High,Active-low open-drain fault with host-side pull-up
+16,GPIO23,Input,PHASE_STROBE,Low,One pulse per accepted illumination phase
+18,GPIO24,Output,HOST_HEARTBEAT,Low,Dynamic pulse train required by hardware gate watchdog
+19,GPIO10,Output,SPI0_MOSI,Low,33 Ohm source series placeholder
+20,GND,PowerReturn,GND,N/A,SPI return reference
+21,GPIO9,Input,SPI0_MISO,HighZ,33 Ohm source series placeholder at controller
+23,GPIO11,Output,SPI0_SCLK,Low,Operate at 4 MHz for V0.1 until margin testing
+24,GPIO8,Output,SPI0_CE0_N,High,10 kOhm pull-up at controller
+25,GND,PowerReturn,GND,N/A,Host interface return
+26,GPIO7,Input,MCU_IRQ_N,High,Active-low open-drain event interrupt
+27,ID_SD,Reserved,HAT_ID_SD,HighZ,Reserved for optional HAT EEPROM; do not repurpose
+28,ID_SC,Reserved,HAT_ID_SC,HighZ,Reserved for optional HAT EEPROM; do not repurpose
+39,GND,PowerReturn,GND,N/A,Host interface return
+

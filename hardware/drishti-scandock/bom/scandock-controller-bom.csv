@@ -1,0 +1,38 @@
+Level,RefDes,Qty,Manufacturer,ManufacturerPartNumber,Description,PackageOrInterface,Lifecycle,ValueStatus,PrimarySource,Notes
+PCB,U1,1,STMicroelectronics,STM32G0B1CBT6,Arm Cortex-M0+ capture and safety controller,LQFP-48,Active,Selected,https://www.st.com/en/microcontrollers-microprocessors/stm32g0b1cb.html,Program through SWD; production readout protection policy required
+PCB,U2,1,Microchip,ATECC608C-SSHDA-B,CryptoAuthentication secure element I2C blank device,SOIC-8,In production,Selected,https://www.microchip.com/en-us/product/atecc608c,Tube order code; provisioning and configuration lock are manufacturing operations
+PCB,U3,1,Texas Instruments,TCA9548APWR,8-channel I2C switch with reset,TSSOP-24,Active,Selected,https://www.ti.com/product/TCA9548A,Channels 0 and 1 are left and right page-flatness heads
+PCB,U4-U5,2,NXP,PCA9615DPZ,Differential I2C buffer,TSSOP-10,Active,Selected,https://www.nxp.com/products/interfaces/ic-spi-i3c-interface-devices/ic-logic-multiplexers-switches/differential-ic-bus-buffer:PCA9615,One base-side device per remote sensor head
+PCB,U6,1,Texas Instruments,TPS62162DSGR,Fixed 3.3 V 1 A synchronous buck regulator,WSON-8,Active,Selected,https://www.ti.com/product/TPS62162,Powered from protected host 5 V
+PCB,U7,1,Texas Instruments,TPS3808G33DBVR,Programmable-delay 3.3 V supervisor,SOT-23-6,Active,Selected,https://www.ti.com/product/TPS3808,Final delay capacitor selected during bring-up
+PCB,U8,1,Texas Instruments,TPS3431SDRBR,Window watchdog for hardware illumination gate,VSON-8,Active,Selected,https://www.ti.com/product/TPS3431,MCU heartbeat must be dynamic before LEDs can arm
+PCB,U9,1,Texas Instruments,SN74LVC1G11DCKR,3-input AND gate for safe-off enable logic,SC70-6,Active,Selected,https://www.ti.com/product/SN74LVC1G11,Combines interlock watchdog and host-arm conditions
+PCB,U10-U13,4,Texas Instruments,TPS92513DGQR,42 V 1.5 A buck LED driver with PWM dimming,HVSSOP-10 PowerPAD,Active,TUNE,https://www.ti.com/product/TPS92513,Four channels; power-stage values require final emitter selection and simulation
+PCB,U14,1,Texas Instruments,TPS1H100AQPWPRQ1,40 V smart high-side switch for LED-rail gate,HTSSOP-14,Active,TUNE,https://www.ti.com/product/TPS1H100-Q1,Verify transient margin and current limit against final 24 V adapter
+PCB,U15,1,Texas Instruments,INA226AIDGSR,36 V 16-bit I2C current voltage and power monitor,VSSOP-10,Active,Selected,https://www.ti.com/product/INA226,Monitors protected 24 V LED rail through shunt R20
+PCB,U16-U20,5,Texas Instruments,SN74LVC1G17DCKR,Single Schmitt buffer for external dry-contact inputs,SC70-5,Active,Selected,https://www.ti.com/product/SN74LVC1G17,Pedal interlock service and tamper conditioning
+PCB,D1,1,STMicroelectronics,STPS5H100B-TR,100 V 5 A Schottky reverse-polarity series diode,DPAK,Active,TUNE,https://www.st.com/en/diodes-and-rectifiers/stps5h100.html,Prototype-simple protection; thermal loss must be measured
+PCB,D2,1,Littelfuse,SMBJ24A,24 V standoff unidirectional TVS,SMB,Active,TUNE,https://www.littelfuse.com/products/tvs-diodes/surface-mount/smbj,Confirm clamp voltage with TPS1H100 and adapter transient test
+PCB,D10-D13,4,Diodes Incorporated,SS36-13-F,60 V 3 A Schottky catch diode,SMB,Active,TUNE,https://www.diodes.com/part/view/SS36,LED driver catch diode; confirm thermal performance
+PCB,F1,1,Littelfuse,0451003.NRL,3 A 125 V fast-acting surface-mount fuse,Nano2 451,Active,TUNE,https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/surface-mount-fuses/nano2-fuses/451-453,Coordinate with certified 24 V adapter and wiring gauge
+PCB,F2,1,Littelfuse,1206L075YR,0.75 A resettable fuse,1206,Active,TUNE,https://www.littelfuse.com/products/polyswitch-resettable-pptcs/surface-mount/low-resistance-smd/1206l,Protects controller load drawn from host 5 V
+PCB,L1,1,Coilcraft,XFL4020-222MEC,2.2 uH shielded power inductor,4.0x4.0 mm,Active,TUNE,https://www.coilcraft.com/en-us/products/power/shielded-inductors/miniature-smd/xfl/xfl4020,Starting value for TPS62162; use TI datasheet layout and final calculation
+PCB,L10-L13,4,Coilcraft,XAL5050-683MEB,68 uH shielded power inductor,5.5x5.3 mm,Active,TUNE,https://www.coilcraft.com/en-us/products/power/shielded-inductors/high-temperature/xal/xal5050,Starting value only for six-LED 350 mA channel
+PCB,R20,1,Vishay,WSL2512R0500FEA,50 mOhm 1 percent current shunt,2512,Active,TUNE,https://www.vishay.com/en/product/30100,INA226 rail monitor; Kelvin route
+PCB,J1,1,Molex,39281023,2-circuit Mini-Fit Jr vertical header,Through-hole,Active,TUNE,https://www.molex.com/en-us/products/part-detail/39281023,24 V input; mate and keying must be locked before PCB release
+PCB,J2-J5,4,JST,B2P-VH,2-position VH vertical header,Through-hole,Active,TUNE,https://www.jst-mfg.com/product/pdf/eng/eVH.pdf,LED bar outputs; 3.96 mm pitch
+PCB,J6-J7,2,Molex,430450800,8-circuit Micro-Fit 3.0 vertical header,Through-hole,Active,TUNE,https://www.molex.com/en-us/products/part-detail/430450800,Left and right remote sensor heads
+PCB,J8,1,Samtec,ESQ-120-14-G-D,2x20 elevated socket for Raspberry Pi GPIO,Through-hole,Active,TUNE,https://www.samtec.com/products/esq,Stack height must be selected from enclosure model
+PCB,J9,1,Tag-Connect,TC2030-IDC-NL,6-pin no-legs SWD cable footprint,Pogo footprint,Active,Selected,https://www.tag-connect.com/product/tc2030-idc-nl,Programming interface; cable is tooling not populated part
+PCB,J10-J14,5,Phoenix Contact,1725656,2-position 3.5 mm pluggable terminal header,Through-hole,Active,TUNE,https://www.phoenixcontact.com/en-pc/products/printed-circuit-board-connector-mc-15-2-g-35-1725656,Pedal interlock tamper and service dry-contact inputs
+PCB,J15-J18,4,JST,B2B-PH-K-S,2-position PH vertical header,Through-hole,Active,TUNE,https://www.jst-mfg.com/product/pdf/eng/ePH.pdf,LED-bar 10 k NTC inputs
+PCB,FB1,1,Murata,BLM21PG221SN1D,220 ohm at 100 MHz ferrite bead,0805,Active,Selected,https://www.murata.com/en-us/products/productdetail?partno=BLM21PG221SN1D,VDDA isolation
+PCB,Y1,1,Abracon,ABS07-32.768KHZ-T,32.768 kHz crystal,3.2x1.5 mm,Active,Optional,https://abracon.com/datasheets/ABS07.pdf,Optional RTC timebase; network UTC remains authoritative
+COTS,CM5,1,Raspberry Pi,Raspberry Pi Compute Module 5,Application processor and local storage,Module,In production,Selected,https://www.raspberrypi.com/products/compute-module-5/,Select RAM and eMMC capacity after performance test
+COTS,CM5IO,1,Raspberry Pi,Compute Module 5 IO Board,Validated carrier with dual camera connectors,Board,In production,Selected,https://www.raspberrypi.com/products/compute-module-5-io-board/,Use official revision and source files
+COTS,CAM-L/CAM-R,2,Raspberry Pi,High Quality Camera M12 Mount,12.3 MP IMX477 camera,22-pin MIPI module,In production,Selected,https://www.raspberrypi.com/products/raspberry-pi-high-quality-camera/,Connect directly to CM5 IO board
+COTS,LENS-L/LENS-R,2,Raspberry Pi,8mm M12 Lens,12 MP lens for HQ M12 camera,M12,In production,TUNE,https://www.raspberrypi.com/products/m12-lenses/,Validate field of view and distortion on assembled mast
+COTS,TOF-L/TOF-R,2,STMicroelectronics,VL53L5CX-SATEL,8x8 multizone time-of-flight sensor breakout,Remote module,Active,TUNE,https://www.st.com/en/evaluation-tools/vl53l5cx-satel.html,Prototype module on remote differential-I2C adapter
+COTS,PSU24,1,Qualified supplier,Certified 24 V 3 A SELV adapter,Lighting supply,Locking DC output,Vendor dependent,TUNE,,Must carry applicable safety approvals and adequate cable rating
+COTS,PSU5,1,Raspberry Pi,27W USB-C Power Supply,Official CM5 IO compute supply,USB-C,In production,Selected,https://www.raspberrypi.com/products/27w-power-supply/,Compute supply remains separate in V0.1
+

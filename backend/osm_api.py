@@ -947,7 +947,8 @@ def build_osm_router(db, scheme_provider: Callable[[], List[Dict[str, Any]]],
     @router.post("/demo/reset")
     async def demo_reset(req: DemoResetReq = DemoResetReq()):
         collections = ["script_manifests", "marker_sessions", "moderation_cases", "rubric_versions",
-                       "rubric_impacts", "rereviews", "appeals", "audit_events"]
+                       "rubric_impacts", "rereviews", "appeals", "adjudication_receipts",
+                       "audit_events"]
         for collection in collections:
             await db[collection].delete_many({})
         bundle_ids = ["bundle-001", "bundle-002", "bundle-003", "bundle-004"]

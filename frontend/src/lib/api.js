@@ -67,7 +67,7 @@ function demoAnswerMap() {
 }
 
 function demoAiReading() {
-  const marks = [
+  const checkerMarks = [
     { q_no: "Q01", ai_mark: 8, max_mark: 10, confidence: 0.96, reading_status: "scored", justification: "The response identifies the principle and explains the relationship accurately.", evidence_citations: [{ page_no: 1, region: "upper answer region", visible_evidence: "Authority is matched to the assigned responsibility.", rubric_criterion: "Identify and explain the relevant management principle." }], risk_components: [{ label: "Low residual uncertainty", contribution: 5, reason: "Evidence is clear and directly aligned." }], risk_score: 5 },
     { q_no: "Q06", ai_mark: 7, max_mark: 10, confidence: 0.91, reading_status: "scored", justification: "Application is relevant but one consequence is only implied.", evidence_citations: [{ page_no: 2, region: "middle answer region", visible_evidence: "The team can decide quickly while accountability remains visible.", rubric_criterion: "Apply the stated principle to the business situation." }], risk_components: [{ label: "Partial criterion", contribution: 18, reason: "One application link needs human judgement." }], risk_score: 18 },
     { q_no: "Q12", ai_mark: 8, max_mark: 10, confidence: 0.88, reading_status: "scored", justification: "Three correct features are present under the adjacent question heading.", evidence_citations: [{ page_no: 3, region: "answer beneath Q13 heading", visible_evidence: "Three numbered features with a concluding relationship.", rubric_criterion: "Explain three features with a linked conclusion." }], risk_components: [{ label: "AnswerMap mismatch", contribution: 48, reason: "The response is written beneath the adjacent question heading." }, { label: "Blank-answer conflict", contribution: 22, reason: "A zero or blank classification would be unsafe." }], risk_score: 70 },
@@ -75,7 +75,246 @@ function demoAiReading() {
     { q_no: "Q23", ai_mark: 13, max_mark: 15, confidence: 0.78, reading_status: "scored", justification: "The accepted equivalent phrase appears on a supplementary page.", evidence_citations: [{ page_no: 5, region: "main response", visible_evidence: "Authority is passed to the subordinate.", rubric_criterion: "Explain delegation." }, { page_no: 6, region: "supplementary continuation", visible_evidence: "Accountability remains with the superior.", rubric_criterion: "Relate authority and accountability." }], risk_components: [{ label: "Unexpected continuation", contribution: 32, reason: "Evidence continues onto a supplementary region." }, { label: "Rubric ambiguity", contribution: 28, reason: "Equivalent phrasing depends on rubric v3 clarification." }], risk_score: 60 },
     { q_no: "Q28", ai_mark: null, max_mark: 20, confidence: 0.42, reading_status: "unable_to_read", abstention_reason: "The final response contains overwritten handwriting that cannot be read responsibly.", justification: "Evidence Twin abstained instead of guessing.", evidence_citations: [], risk_components: [{ label: "Reading uncertainty", contribution: 42, reason: "Overwritten handwriting obscures key evidence." }, { label: "Human review required", contribution: 32, reason: "No AI score is permitted below the reading threshold." }], risk_score: 74, needs_human_review: true },
   ];
-  return { source: "deterministic-evidence-twin", revealed: true, total_ai_mark: marks.reduce((sum, mark) => sum + (mark.ai_mark || 0), 0), max_total: 80, marks, completed_at: new Date().toISOString(), _demo: true };
+  const verifierAdjustments = {
+    Q01: { ai_mark: 8, confidence: 0.94, justification: "The principle and its authority-responsibility relationship are both explicitly supported." },
+    Q06: { ai_mark: 8, confidence: 0.86, justification: "The application and its operational consequence are sufficiently linked for eight marks." },
+    Q12: {
+      ai_mark: 5,
+      confidence: 0.76,
+      justification: "Only two features can be assigned confidently because the adjacent heading makes the third feature ambiguous.",
+      risk_components: [{ label: "Question identity conflict", contribution: 62, reason: "The response sits beneath a neighbouring question heading." }],
+      risk_score: 62,
+      needs_human_review: true,
+    },
+    Q18: { ai_mark: 11, confidence: 0.84, justification: "The action is justified, but one case link is implicit rather than demonstrated." },
+    Q23: {
+      ai_mark: 9,
+      confidence: 0.71,
+      justification: "The supplementary phrase supports delegation, but the retained-accountability criterion is not fully explicit.",
+      risk_components: [{ label: "Rubric interpretation conflict", contribution: 68, reason: "The accepted equivalent phrase can support two defensible readings." }],
+      risk_score: 68,
+      needs_human_review: true,
+    },
+    Q28: {
+      ai_mark: null,
+      confidence: 0.36,
+      reading_status: "unable_to_read",
+      abstention_reason: "The verifier independently found the overwritten conclusion unreadable.",
+      justification: "Verification abstained rather than infer missing evidence.",
+      needs_human_review: true,
+    },
+  };
+  const verifierMarks = checkerMarks.map((mark) => ({
+    ...mark,
+    ...verifierAdjustments[mark.q_no],
+  }));
+  return normalizeDualReading({
+    source: "deterministic-dual-read",
+    revealed: true,
+    checker: {
+      role: "checker",
+      model: "Drishti Checker · seeded",
+      vendor: "offline",
+      marks: checkerMarks,
+    },
+    verifier: {
+      role: "verifier",
+      model: "Drishti Verifier · seeded",
+      vendor: "offline",
+      marks: verifierMarks,
+    },
+    max_total: 80,
+    completed_at: new Date().toISOString(),
+    _demo: true,
+  });
+}
+
+function markArray(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).map(([qNo, mark]) => (
+    typeof mark === "object" && mark !== null ? { q_no: qNo, ...mark } : { q_no: qNo, ai_mark: mark }
+  ));
+}
+
+function normalizeConfidence(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 0;
+  return Math.max(0, Math.min(1, numeric > 1 ? numeric / 100 : numeric));
+}
+
+function normalizeModelRead(raw, role, fallbackMarks = []) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const rawMarks = markArray(source.marks || source.per_question || source.results || fallbackMarks);
+  const marks = rawMarks.map((mark, index) => {
+    const value = mark.ai_mark ?? mark.mark ?? mark.score ?? mark.recommended_mark ?? mark.awarded_mark ?? null;
+    const numericValue = value === null || value === undefined || value === "" ? null : Number(value);
+    const readingStatus = mark.reading_status || mark.read_status || (
+      numericValue === null ? (mark.status === "unavailable" ? "unavailable" : "unable_to_read") : "scored"
+    );
+    return {
+      ...mark,
+      q_no: mark.q_no || mark.question || mark.question_no || `Q${String(index + 1).padStart(2, "0")}`,
+      ai_mark: Number.isFinite(numericValue) ? numericValue : null,
+      max_mark: Number(mark.max_mark ?? mark.maximum_mark ?? mark.max_score ?? 0),
+      confidence: normalizeConfidence(mark.confidence ?? mark.confidence_score ?? mark.probability),
+      reading_status: readingStatus,
+      evidence_citations: mark.evidence_citations || mark.citations || [],
+    };
+  });
+  const total = source.total_ai_mark ?? source.total_mark ?? source.total ?? marks.reduce((sum, mark) => sum + (Number(mark.ai_mark) || 0), 0);
+  return {
+    ...source,
+    role: source.role || source.model_role || role,
+    model: source.model || source.model_name || (role === "checker" ? "AI Checker" : "AI Verifier"),
+    vendor: source.vendor || source.provider || source.source,
+    available: source.available !== false && marks.length > 0,
+    total_ai_mark: Number(total) || 0,
+    marks,
+  };
+}
+
+function deriveConsensus(checker, verifier, maxTotal) {
+  const checkerByNo = Object.fromEntries(checker.marks.map((mark) => [mark.q_no, mark]));
+  const verifierByNo = Object.fromEntries(verifier.marks.map((mark) => [mark.q_no, mark]));
+  const qNos = [...new Set([...Object.keys(checkerByNo), ...Object.keys(verifierByNo)])];
+  const perQuestion = qNos.map((qNo) => {
+    const checkerMark = checkerByNo[qNo];
+    const verifierMark = verifierByNo[qNo];
+    const checkerValue = checkerMark?.ai_mark;
+    const verifierValue = verifierMark?.ai_mark;
+    const oneUnavailable = !checkerMark || !verifierMark || checkerValue === null || verifierValue === null;
+    const bothUnavailable = (checkerValue === null || checkerValue === undefined) && (verifierValue === null || verifierValue === undefined);
+    const gap = oneUnavailable ? null : Math.abs(Number(checkerValue) - Number(verifierValue));
+    const status = bothUnavailable ? "abstain" : oneUnavailable ? "conflict" : gap === 0 ? "agree" : gap <= 1 ? "near" : "conflict";
+    return {
+      q_no: qNo,
+      checker_mark: checkerValue ?? null,
+      verifier_mark: verifierValue ?? null,
+      gap,
+      status,
+      requires_human_decision: status === "conflict" || status === "abstain",
+      reason: status === "agree"
+        ? "Both independent reads reached the same mark."
+        : status === "near"
+          ? "The independent reads are within one mark."
+          : status === "abstain"
+            ? "Neither model could read the evidence responsibly."
+            : "The independent reads disagree or one model abstained.",
+    };
+  });
+  const statusCounts = perQuestion.reduce((counts, row) => ({ ...counts, [row.status]: (counts[row.status] || 0) + 1 }), {
+    agree: 0, near: 0, conflict: 0, abstain: 0,
+  });
+  const unresolvedQuestions = perQuestion.filter((row) => row.requires_human_decision).map((row) => row.q_no);
+  return {
+    marks: perQuestion,
+    per_question: perQuestion,
+    status_counts: statusCounts,
+    unresolved_questions: unresolvedQuestions,
+    verdict: unresolvedQuestions.length ? "human_adjudication_required" : "reads_aligned",
+    max_total: Number(maxTotal) || 0,
+  };
+}
+
+/**
+ * Normalizes both the current dual-reader contract and the former single
+ * Evidence Twin response. A legacy reading is retained as the Checker while
+ * the unavailable Verifier is represented honestly instead of duplicating an
+ * AI opinion and calling it independent.
+ */
+export function normalizeDualReading(raw) {
+  if (!raw || raw.revealed === false) {
+    return { ...(raw || {}), revealed: false, marks: [], checker: null, verifier: null, consensus: null };
+  }
+  const legacyMarks = markArray(raw.marks || raw.per_question || raw.results);
+  const checker = normalizeModelRead(raw.checker || raw.primary || raw.reader_one || raw, "checker", legacyMarks);
+  const hasVerifier = Boolean(raw.verifier || raw.secondary || raw.reader_two);
+  const verifier = hasVerifier
+    ? normalizeModelRead(raw.verifier || raw.secondary || raw.reader_two, "verifier")
+    : normalizeModelRead({ role: "verifier", model: "Verifier unavailable", available: false, marks: [] }, "verifier");
+  const maxTotal = Number(raw.max_total ?? raw.maximum_total ?? Math.max(
+    checker.marks.reduce((sum, mark) => sum + (Number(mark.max_mark) || 0), 0),
+    verifier.marks.reduce((sum, mark) => sum + (Number(mark.max_mark) || 0), 0),
+  ));
+
+  const checkerByNo = Object.fromEntries(checker.marks.map((mark) => [mark.q_no, mark]));
+  const verifierByNo = Object.fromEntries(verifier.marks.map((mark) => [mark.q_no, mark]));
+  const suppliedRows = markArray(raw.consensus?.per_question || raw.consensus?.marks || raw.consensus?.items);
+  let consensus;
+  if (suppliedRows.length) {
+    const perQuestion = suppliedRows.map((row) => {
+      const qNo = row.q_no || row.question || row.question_no;
+      const checkerValue = row.checker_mark ?? row.primary_mark ?? checkerByNo[qNo]?.ai_mark ?? null;
+      const verifierValue = row.verifier_mark ?? row.secondary_mark ?? verifierByNo[qNo]?.ai_mark ?? null;
+      const gapValue = row.gap ?? (
+        checkerValue === null || verifierValue === null ? null : Math.abs(Number(checkerValue) - Number(verifierValue))
+      );
+      const status = String(row.status || row.verdict || (
+        checkerValue === null && verifierValue === null ? "abstain"
+          : checkerValue === null || verifierValue === null ? "conflict"
+            : Number(gapValue) === 0 ? "agree" : Number(gapValue) <= 1 ? "near" : "conflict"
+      )).toLowerCase();
+      return {
+        ...row,
+        q_no: qNo,
+        checker_mark: checkerValue,
+        verifier_mark: verifierValue,
+        gap: gapValue,
+        status,
+        requires_human_decision: row.requires_human_decision ?? (status === "conflict" || status === "abstain"),
+      };
+    });
+    const derived = deriveConsensus(checker, verifier, maxTotal);
+    const statusCounts = perQuestion.reduce((counts, row) => ({ ...counts, [row.status]: (counts[row.status] || 0) + 1 }), {
+      agree: 0, near: 0, conflict: 0, abstain: 0,
+    });
+    consensus = {
+      ...derived,
+      ...(raw.consensus || {}),
+      marks: perQuestion,
+      per_question: perQuestion,
+      status_counts: raw.consensus?.status_counts || statusCounts,
+      unresolved_questions: raw.consensus?.unresolved_questions || perQuestion.filter((row) => row.requires_human_decision).map((row) => row.q_no),
+    };
+  } else if (hasVerifier) {
+    consensus = deriveConsensus(checker, verifier, maxTotal);
+  } else {
+    const perQuestion = checker.marks.map((mark) => ({
+      q_no: mark.q_no,
+      checker_mark: mark.ai_mark,
+      verifier_mark: null,
+      gap: null,
+      status: mark.ai_mark === null ? "abstain" : "conflict",
+      requires_human_decision: true,
+      reason: "This legacy response contains one AI read; an independent verifier was not available.",
+    }));
+    consensus = {
+      marks: perQuestion,
+      per_question: perQuestion,
+      status_counts: {
+        agree: 0,
+        near: 0,
+        conflict: perQuestion.filter((row) => row.status === "conflict").length,
+        abstain: perQuestion.filter((row) => row.status === "abstain").length,
+      },
+      unresolved_questions: perQuestion.map((row) => row.q_no),
+      verdict: "second_read_unavailable",
+      max_total: maxTotal,
+    };
+  }
+
+  return {
+    ...raw,
+    revealed: true,
+    protocol: raw.protocol || "independent_dual_read",
+    checker,
+    verifier,
+    consensus,
+    marks: checker.marks,
+    total_ai_mark: checker.total_ai_mark,
+    max_total: maxTotal,
+  };
 }
 
 function demoBundle(bundleId, candidateCode, pageCount = 6) {
@@ -161,8 +400,13 @@ export function isAuthed() {
 
 // ---- dashboard / queue / stats ----
 export async function fetchStats() {
-  if (DEMO_MODE) return { generations: 184320, booklets_in_queue: 73, avg_accuracy: 99.94, avg_hallucination: 0.06, grounding_ratio: 0.998, verification_latency_ms: 842, open_deviations: 18 };
-  return (await client.get("/stats")).data;
+  if (DEMO_MODE) return demoDashboardStats();
+  try {
+    return (await client.get("/stats")).data;
+  } catch (error) {
+    if (canFallback(error)) return demoDashboardStats();
+    throw error;
+  }
 }
 export async function fetchQueue() {
   if (DEMO_MODE) return JSON.parse(JSON.stringify(demoState.queue.filter((item) => !demoState.bundles[item.bundle_id]?.evaluation?.human_locked)));
@@ -173,17 +417,54 @@ export async function fetchScheme() {
   return (await client.get("/scheme")).data;
 }
 export async function fetchDevices() { return (await client.get("/devices")).data.items; }
+export async function fetchAiConfig() {
+  const fallback = {
+    configured: false, checker_configured: false, verifier_configured: false,
+    provider: "deterministic_demo", checker_model: "gemini-3.6-flash",
+    verifier_model: "gemini-3.1-pro-preview", verifier_provider: "gemini",
+    verifier_independence: "blind_different_model_same_vendor",
+    consensus_enabled: true, thinking_level: "high",
+    media_resolution: "high", structured_output: true,
+    calibration_pack: {
+      status: "ready", method: "official_source_few_shot_calibration",
+      source_count: 6, official_model_answer_source_count: 3,
+      official_model_answer_years: [2023, 2024, 2025],
+      prompt_example_count: 10, held_out_case_count: 6,
+      accuracy_status: "not_run", fine_tuned: false,
+    },
+    examiner_profile: {
+      board: "CBSE", class_level: "Class XII", subject: "Business Studies",
+      profile_version: "2026.3", calibration_anchor_count: 9,
+      verifier_role: "Subject Head (HOD)",
+      verifier_practice_standard_years: 40,
+      verifier_is_role_calibration: true,
+      human_final_authority: true,
+    },
+  };
+  if (DEMO_MODE) return fallback;
+  try { return (await client.get("/ai/config")).data; }
+  catch (error) {
+    if (canFallback(error)) return fallback;
+    throw error;
+  }
+}
 
 // ---- bundle / marking ----
 export async function fetchBundleDetail(id) {
   if (DEMO_MODE) {
     const bundle = demoState.bundles[id] || demoBundle(id, id, 6);
-    return JSON.parse(JSON.stringify({
+    const detail = JSON.parse(JSON.stringify({
       ...bundle,
-      ai_reading: bundle.evaluation?.human_locked ? demoAiReading() : { revealed: false },
+      ai_reading: bundle.evaluation?.human_locked ? (bundle.ai_reading?.revealed ? bundle.ai_reading : demoAiReading()) : { revealed: false },
     }));
+    if (detail.ai_reading?.revealed) detail.ai_reading = normalizeDualReading(detail.ai_reading);
+    return detail;
   }
-  return (await client.get(`/bundle/${id}`)).data;
+  const detail = (await client.get(`/bundle/${id}`)).data;
+  if (detail.ai_reading?.revealed !== false && (detail.ai_reading?.marks || detail.ai_reading?.checker)) {
+    detail.ai_reading = normalizeDualReading(detail.ai_reading);
+  }
+  return detail;
 }
 export function bundlePageImageUrl(id, pageNo) {
   if (DEMO_MODE) return demoPageImageDataUrl(demoState.bundles[id]?.candidate_code || id, pageNo, false);
@@ -198,7 +479,7 @@ export async function aiReadBundle(id) {
     saveDemoState();
     return JSON.parse(JSON.stringify(reading));
   }
-  return (await client.post(`/ai-read/${id}`)).data;
+  return normalizeDualReading((await client.post(`/ai-read/${id}`)).data);
 }
 export async function submitEvaluation(id, marks, pagesViewed, final, options = {}) {
   const payload = { marks, pages_viewed: pagesViewed, final, ...options };
@@ -221,6 +502,68 @@ export async function submitEvaluation(id, marks, pagesViewed, final, options = 
     };
   }
   return (await client.post(`/evaluate/${id}`, payload)).data;
+}
+
+export async function adjudicateEvaluation(id, decisions, options = {}) {
+  const decisionList = Array.isArray(decisions)
+    ? decisions
+    : Object.entries(decisions || {}).map(([qNo, decision]) => ({
+      q_no: qNo,
+      ...(typeof decision === "object" && decision !== null ? decision : { official_mark: decision }),
+    }));
+  const payload = {
+    evaluator_id: options.evaluator_id || "EVAL-001",
+    decisions: decisionList.map((decision) => ({
+      q_no: decision.q_no || decision.question,
+      official_mark: Number(decision.official_mark ?? decision.mark),
+      reason: String(decision.reason || "").trim(),
+    })),
+    authorize_upload: options.authorize_upload !== false,
+  };
+
+  if (DEMO_MODE) {
+    const bundle = demoState.bundles[id];
+    if (!bundle?.evaluation?.human_locked) throw new Error("Lock the independent human evaluation before adjudication.");
+    const reading = normalizeDualReading(bundle.ai_reading?.revealed ? bundle.ai_reading : demoAiReading());
+    const consensusByNo = Object.fromEntries((reading.consensus?.per_question || []).map((row) => [row.q_no, row]));
+    const schemeByNo = Object.fromEntries(DEMO_SCHEME.map((question) => [question.q_no, question]));
+    const suppliedByNo = Object.fromEntries(payload.decisions.map((decision) => [decision.q_no, decision]));
+    const officialMarks = {};
+    for (const question of DEMO_SCHEME) {
+      const qNo = question.q_no;
+      const humanMark = Number(bundle.evaluation.marks?.[qNo]);
+      const decision = suppliedByNo[qNo];
+      const officialMark = Number(decision?.official_mark ?? humanMark);
+      const changed = officialMark !== humanMark;
+      const requiresHumanDecision = Boolean(consensusByNo[qNo]?.requires_human_decision);
+      if (!Number.isFinite(officialMark) || officialMark < 0 || officialMark > Number(schemeByNo[qNo]?.marks || 0)) {
+        throw new Error(`Official mark for ${qNo} is outside the permitted range.`);
+      }
+      if ((changed || requiresHumanDecision) && !decision?.reason?.trim()) {
+        throw new Error(`A reason is required for ${qNo}.`);
+      }
+      officialMarks[qNo] = officialMark;
+    }
+    const receipt = {
+      receipt_id: `UPLOAD-${demoHash(`${id}-${Date.now()}`).slice(0, 12)}`,
+      bundle_id: id,
+      official_marks: officialMarks,
+      official_total: Object.values(officialMarks).reduce((sum, mark) => sum + Number(mark || 0), 0),
+      human_marks_preserved: true,
+      decisions: payload.decisions,
+      authorized_at: new Date().toISOString(),
+      audit_event_id: `AUD-${demoHash(`${id}-adjudication`).slice(0, 10)}`,
+    };
+    bundle.authorized_for_upload = true;
+    bundle.status = "upload_authorized";
+    bundle.official_result = { marks: officialMarks, total: receipt.official_total };
+    bundle.adjudication_receipt = receipt;
+    bundle.ai_reading = reading;
+    demoState.bundles[id] = bundle;
+    saveDemoState();
+    return { ok: true, authorized_for_upload: true, receipt, _demo: true };
+  }
+  return (await client.post(`/evaluations/${id}/adjudicate`, payload)).data;
 }
 
 // ---- deviations / audit ----

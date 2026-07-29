@@ -1,34 +1,30 @@
 import * as React from "react"
-import { cva } from "class-variance-authority";
 
-import { cn } from "@/lib/utils"
+/* Dependency-free (no cva / tailwind-merge — not installed).
+   API identical: <Badge variant /> + badgeVariants(). */
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-  {
-    variants: {
-      variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
+const cn = (...inputs) => inputs.flat(Infinity).filter(Boolean).join(" ")
+
+const BASE =
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono uppercase tracking-[0.18em] text-[10px] leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+
+const VARIANTS = {
+  default: "border-accent/25 bg-accent/10 text-accent",
+  secondary: "border-white/10 bg-white/[0.04] text-muted-foreground",
+  destructive: "border-rejected/25 bg-rejected/10 text-rejected",
+  outline: "border-white/15 text-foreground",
+}
+
+function badgeVariants({ variant = "default", className } = {}) {
+  return cn(BASE, VARIANTS[variant] || VARIANTS.default, className)
+}
 
 function Badge({
   className,
   variant,
   ...props
 }) {
-  return (<div className={cn(badgeVariants({ variant }), className)} {...props} />);
+  return (<div className={badgeVariants({ variant, className })} {...props} />);
 }
 
 export { Badge, badgeVariants }

@@ -48,6 +48,88 @@ class OfflineOSMApiTests(unittest.TestCase):
         mutation = self.client.post("/api/v1/evaluate/bundle-001", json=payload)
         self.assertEqual(mutation.status_code, 409)
 
+    def test_dual_read_requires_evaluator_adjudication_before_upload(self):
+        scheme = self.client.get("/api/v1/scheme").json()["scheme"]
+        human_marks = {question["q_no"]: 0 for question in scheme}
+        lock = self.client.post("/api/v1/evaluate/bundle-001", json={
+            "marks": human_marks,
+            "pages_viewed": list(range(1, 25)),
+            "final": True,
+            "human_locked": True,
+            "rubric_version_id": "rubric-bst-2026-v1",
+            "evaluator_id": "EVAL-DUAL",
+        })
+        self.assertEqual(lock.status_code, 200, lock.text)
+        self.assertFalse(lock.json()["authorized_for_upload"])
+
+        read = self.client.post("/api/v1/ai-read/bundle-001")
+        self.assertEqual(read.status_code, 200, read.text)
+        evidence = read.json()
+        self.assertEqual(evidence["protocol"], "independent_dual_read_v1")
+        self.assertEqual(evidence["checker"]["role"], "checker")
+        self.assertEqual(evidence["verifier"]["role"], "verifier")
+        self.assertTrue(evidence["checker"]["independent"])
+        self.assertTrue(evidence["verifier"]["independent"])
+        self.assertEqual(len(evidence["marks"]), len(scheme))  # backward-compatible alias
+        self.assertEqual(len(evidence["consensus"]["marks"]), len(scheme))
+        self.assertFalse(evidence["consensus"]["auto_upload"])
+        required = evidence["consensus"]["unresolved_questions"]
+        self.assertTrue(required)
+
+        incomplete = self.client.post("/api/v1/evaluations/bundle-001/adjudicate", json={
+            "evaluator_id": "EVAL-DUAL",
+            "decisions": [],
+            "authorize_upload": True,
+        })
+        self.assertEqual(incomplete.status_code, 400, incomplete.text)
+
+        no_reasons = self.client.post("/api/v1/evaluations/bundle-001/adjudicate", json={
+            "evaluator_id": "EVAL-DUAL",
+            "decisions": [
+                {"q_no": q_no, "official_mark": 0, "reason": ""} for q_no in required
+            ],
+            "authorize_upload": True,
+        })
+        self.assertEqual(no_reasons.status_code, 400, no_reasons.text)
+
+        authorized = self.client.post("/api/v1/evaluations/bundle-001/adjudicate", json={
+            "evaluator_id": "EVAL-DUAL",
+            "decisions": [
+                {
+                    "q_no": q_no,
+                    "official_mark": 0,
+                    "reason": "Evaluator inspected the original script and retained the locked mark.",
+                }
+                for q_no in required
+            ],
+            "authorize_upload": True,
+        })
+        self.assertEqual(authorized.status_code, 200, authorized.text)
+        receipt = authorized.json()["receipt"]
+        self.assertTrue(receipt["human_marks_preserved"])
+        self.assertEqual(receipt["human_marks"], human_marks)
+        self.assertEqual(receipt["official_marks"], human_marks)
+        self.assertTrue(receipt["receipt_hash"])
+        self.assertTrue(receipt["audit_event_id"])
+
+        bundle = self.client.get("/api/v1/bundle/bundle-001").json()
+        self.assertEqual(bundle["evaluation"]["marks"], human_marks)
+        self.assertTrue(bundle["authorized_for_upload"])
+        self.assertEqual(bundle["official_result"]["marks"], human_marks)
+        audit = self.client.get("/api/v1/audit-events").json()
+        self.assertTrue(audit["verification"]["valid"])
+        self.assertTrue(any(
+            event["action"] == "official_marks_authorized" and event["entity_id"] == "bundle-001"
+            for event in audit["items"]
+        ))
+
+        duplicate = self.client.post("/api/v1/evaluations/bundle-001/adjudicate", json={
+            "evaluator_id": "EVAL-DUAL",
+            "decisions": [],
+            "authorize_upload": True,
+        })
+        self.assertEqual(duplicate.status_code, 409)
+
     def test_candidate_token_is_scoped_to_one_passport(self):
         candidate = "CBSE2026|CAND-0001|BusinessStudies"
         login = self.client.post("/api/v1/auth/login", json={"role": "candidate", "candidate_code": candidate})

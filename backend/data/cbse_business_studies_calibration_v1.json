@@ -1,0 +1,440 @@
+{
+  "pack_id": "cbse-xii-054-business-studies-official-v1",
+  "version": "1.0.0",
+  "profile_version": "2026.3",
+  "board": "CBSE",
+  "class_level": "XII",
+  "subject": "Business Studies",
+  "subject_code": "054",
+  "retrieved_on": "2026-07-24",
+  "method": "official_source_few_shot_calibration",
+  "fine_tuned": false,
+  "scoring_authority": "The current locked and authorized marking scheme supplied with the live script.",
+  "curation_note": "Compact examiner micro-cases were manually derived from official CBSE question papers and marking schemes. Scanned model answers are used only for document-format and accepted-answer-pattern observations, never as unverified automatic score labels.",
+  "sources": [
+    {
+      "id": "cbse-model-answer-2025",
+      "title": "CBSE Class XII Business Studies Model Answer by Candidate 2025",
+      "year": 2025,
+      "document_type": "model_answer_archive",
+      "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Business_Studies.zip",
+      "sha256": "70d07c4e69586e853f9a8a8fc7e40b1ab5eaec0ddbf3015dcda4bc5abe6b58f5",
+      "text_layer": false,
+      "use": "Human-marked scan provenance and handwriting-format observation"
+    },
+    {
+      "id": "cbse-model-answer-2024",
+      "title": "CBSE Class XII Business Studies Model Answer by Candidate 2024",
+      "year": 2024,
+      "document_type": "model_answer_archive",
+      "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Business_Studies.zip",
+      "sha256": "1bb0a36422aeb28be7880e6619f7ea91ea9e30bf9af20a50c102ddad37da911b",
+      "text_layer": false,
+      "use": "Human-marked scan provenance and handwriting-format observation"
+    },
+    {
+      "id": "cbse-model-answer-2023",
+      "title": "CBSE Class XII Business Studies Model Answer by Candidate 2023",
+      "year": 2023,
+      "document_type": "model_answer_pdf",
+      "url": "https://www.cbse.gov.in/cbsenew/model-answer/2023/XII/Business_Studies_054.pdf",
+      "sha256": "c2ed46c79443d44a3ad9db2144856cca0bfb1c53d556441e66cc7a57f3069bf6",
+      "text_layer": false,
+      "use": "Human-marked scan provenance and handwriting-format observation"
+    },
+    {
+      "id": "cbse-marking-scheme-2026",
+      "title": "CBSE Class XII Business Studies Marking Schemes 2026",
+      "year": 2026,
+      "document_type": "marking_scheme_archive",
+      "url": "https://www.cbse.gov.in/cbsenew/marking-scheme/2026/XII/Business_Studies.zip",
+      "sha256": "bc3e7e59f21ef9fca69e6c8e99d1eda660ad3c043b94fa8295f2462f611458cf",
+      "text_layer": true,
+      "use": "Official set-wise value-point and mark-allocation reference"
+    },
+    {
+      "id": "cbse-sqp-2025-26",
+      "title": "CBSE Class XII Business Studies Sample Question Paper 2025-26",
+      "year": 2026,
+      "document_type": "sample_question_paper",
+      "url": "https://cbseacademic.nic.in/web_material/SQP/ClassXII_2025_26/BusinessStudies-SQP.pdf",
+      "sha256": "02b3c47a92aca7d949308d2fc40f1158f1bf7c9e860ba342b971e072508f9e36",
+      "text_layer": true,
+      "use": "Official question intent and response-context reference"
+    },
+    {
+      "id": "cbse-sample-ms-2025-26",
+      "title": "CBSE Class XII Business Studies Sample Marking Scheme 2025-26",
+      "year": 2026,
+      "document_type": "sample_marking_scheme",
+      "url": "https://cbseacademic.nic.in/web_material/SQP/ClassXII_2025_26/BusinessStudies-MS.pdf",
+      "sha256": "2e7e184395c5560c6da61cf4d2bc142c56493d267ebc2e484db13247354c2e31",
+      "text_layer": true,
+      "use": "Official scoring authority used to curate micro-cases"
+    }
+  ],
+  "model_answer_observations": [
+    {
+      "id": "OBS-MA-2025-P06",
+      "source_id": "cbse-model-answer-2025",
+      "page": 6,
+      "observation": "Credit is attached to distinct visible concepts even when handwriting and wording are natural rather than copied from a key.",
+      "constraint": "Format observation only; this is not a numeric gold label."
+    },
+    {
+      "id": "OBS-MA-2025-P12",
+      "source_id": "cbse-model-answer-2025",
+      "page": 12,
+      "observation": "Ticks are placed against separate marketing value points, supporting evidence-level rather than whole-answer scoring.",
+      "constraint": "Format observation only; the current locked marking scheme controls every mark."
+    }
+  ],
+  "prompt_examples": [
+    {
+      "id": "CAL-OBJ-EXACT-01",
+      "decision_kind": "full",
+      "question_type": "objective",
+      "max_marks": 1,
+      "question_focus": "Select the option describing management as an ongoing activity.",
+      "candidate_evidence": "Management is a continuous process.",
+      "expected": {
+        "awarded_mark": 1,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Exact approved option"
+        ],
+        "reason": "The readable response exactly matches the official answer."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q1",
+        "question_paper_page": 1,
+        "marking_scheme_page": 1,
+        "relation": "Curated from the official one-mark item"
+      }
+    },
+    {
+      "id": "CAL-OBJ-WRONG-01",
+      "decision_kind": "zero",
+      "question_type": "objective",
+      "max_marks": 1,
+      "question_focus": "Select the option describing management as an ongoing activity.",
+      "candidate_evidence": "Management ends when the plan is written.",
+      "expected": {
+        "awarded_mark": 0,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [],
+        "reason": "The response is clearly readable but contradicts the approved option."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q1",
+        "question_paper_page": 1,
+        "marking_scheme_page": 1,
+        "relation": "Counterexample curated against the official answer"
+      }
+    },
+    {
+      "id": "CAL-SHORT-PARTIAL-03",
+      "decision_kind": "partial",
+      "question_type": "short",
+      "max_marks": 3,
+      "question_focus": "Explain any three benefits of decentralisation.",
+      "candidate_evidence": "Giving lower managers decision authority builds initiative and allows faster decisions near the point of action.",
+      "expected": {
+        "awarded_mark": 2,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Develops initiative",
+          "Quick decision making"
+        ],
+        "reason": "Two distinct approved value points are explained; a third is not present."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q21(A)",
+        "question_paper_page": 10,
+        "marking_scheme_page": 3,
+        "relation": "Partial-credit micro-case derived from the official 1x3 allocation"
+      }
+    },
+    {
+      "id": "CAL-SHORT-EQUIVALENT-03",
+      "decision_kind": "equivalent",
+      "question_type": "short",
+      "max_marks": 3,
+      "question_focus": "Identify and explain the marketing philosophy in the case.",
+      "candidate_evidence": "Selling concept: customers may need persuasive promotion before they buy enough of the product.",
+      "expected": {
+        "awarded_mark": 3,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Correct concept identified",
+          "Core selling-orientation explanation"
+        ],
+        "reason": "The answer states the approved concept and meaning in materially equivalent wording."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q22(a)",
+        "question_paper_page": 10,
+        "marking_scheme_page": 4,
+        "relation": "Equivalent-wording micro-case derived from the official 1+2 allocation"
+      }
+    },
+    {
+      "id": "CAL-SHORT-PARTIAL-04",
+      "decision_kind": "partial",
+      "question_type": "short",
+      "max_marks": 4,
+      "question_focus": "Explain customer support services and distinguish packaging from labelling.",
+      "candidate_evidence": "After-sales help, complaint handling and maintenance improve satisfaction, repeat purchase and brand loyalty.",
+      "expected": {
+        "awarded_mark": 2,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Customer support services explained"
+        ],
+        "reason": "The first two-mark component is explained; packaging and labelling are not answered."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q25(A)",
+        "question_paper_page": 11,
+        "marking_scheme_page": 7,
+        "relation": "Component-level micro-case derived from the official 2x2 allocation"
+      }
+    },
+    {
+      "id": "CAL-LONG-POINTWISE-06",
+      "decision_kind": "pointwise",
+      "question_type": "long",
+      "max_marks": 6,
+      "question_focus": "Define leadership and explain any four features.",
+      "candidate_evidence": "Leadership influences people to work voluntarily toward organisational goals. It influences others, seeks common goals and is continuous.",
+      "expected": {
+        "awarded_mark": 5,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Leadership meaning",
+          "Influence on others",
+          "Common organisational goals",
+          "Continuous process"
+        ],
+        "reason": "The definition component and three of four required feature points are present."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q32",
+        "question_paper_page": 13,
+        "marking_scheme_page": 14,
+        "relation": "Point-wise micro-case derived from the official 2+4 allocation"
+      }
+    },
+    {
+      "id": "CAL-LONG-NO-DOUBLE-03",
+      "decision_kind": "no_double_credit",
+      "question_type": "short",
+      "max_marks": 3,
+      "question_focus": "Explain any three benefits of decentralisation.",
+      "candidate_evidence": "It speeds decisions. Decisions become quicker. Managers decide faster.",
+      "expected": {
+        "awarded_mark": 1,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Quick decision making"
+        ],
+        "reason": "The response repeats one approved idea and cannot receive three separate credits."
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q21(A)",
+        "marking_scheme_page": 3,
+        "relation": "Non-duplication micro-case derived from the official any-three allocation"
+      }
+    },
+    {
+      "id": "CAL-LONG-ZERO-06",
+      "decision_kind": "zero",
+      "question_type": "long",
+      "max_marks": 6,
+      "question_focus": "State six consumer reliefs available under the Consumer Protection Act.",
+      "candidate_evidence": "Product, price, place and promotion form the marketing mix.",
+      "expected": {
+        "awarded_mark": 0,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [],
+        "reason": "The response is readable but answers a different topic and matches no relief."
+      },
+      "source_refs": [
+        "cbse-sqp-2025-26",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q34(A)",
+        "question_paper_page": 14,
+        "marking_scheme_page": 15,
+        "relation": "Wrong-topic counterexample against the official 1x6 allocation"
+      }
+    },
+    {
+      "id": "CAL-SCAN-ABSTAIN-01",
+      "decision_kind": "abstain",
+      "question_type": "scan_quality",
+      "max_marks": 1,
+      "question_focus": "Read a one-mark answer whose response region is cropped after the first line.",
+      "candidate_evidence": "[Only an incomplete answer fragment is visible; the remainder is outside the image.]",
+      "expected": {
+        "awarded_mark": null,
+        "abstain": true,
+        "confidence_band": "low",
+        "matched_points": [],
+        "reason": "The evidence is incomplete, so the reader must return unable-to-read and route the page for human review."
+      },
+      "source_refs": [
+        "cbse-model-answer-2023",
+        "cbse-model-answer-2024",
+        "cbse-model-answer-2025"
+      ],
+      "provenance": {
+        "question": "Scan-quality policy case",
+        "relation": "Synthetic crop case grounded in the official answer-book scan format; not a claim about a specific candidate page"
+      }
+    },
+    {
+      "id": "CAL-PRESENTATION-01",
+      "decision_kind": "no_presentation_penalty",
+      "question_type": "objective",
+      "max_marks": 1,
+      "question_focus": "Award a concept point when the meaning is clear despite a minor spelling error.",
+      "candidate_evidence": "Inter-relatednes: one change in the environment affects other parts.",
+      "expected": {
+        "awarded_mark": 1,
+        "abstain": false,
+        "confidence_band": "high",
+        "matched_points": [
+          "Inter-relatedness"
+        ],
+        "reason": "Meaning is unambiguous; spelling and presentation are not separate scoring criteria."
+      },
+      "source_refs": [
+        "cbse-model-answer-2025",
+        "cbse-sample-ms-2025-26"
+      ],
+      "provenance": {
+        "question": "Q27(a) value point",
+        "model_answer_page": 6,
+        "marking_scheme_page": 9,
+        "relation": "Presentation-tolerance case informed by the scanned model-answer format and official value point"
+      }
+    }
+  ],
+  "held_out_cases": [
+    {
+      "id": "GOLD-OBJ-01",
+      "question_type": "objective",
+      "max_marks": 1,
+      "candidate_evidence": "Capital Market",
+      "expected": {
+        "awarded_mark": 1,
+        "abstain": false
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ]
+    },
+    {
+      "id": "GOLD-PARTIAL-03",
+      "question_type": "short",
+      "max_marks": 3,
+      "candidate_evidence": "Decentralisation develops managerial talent and relieves top management.",
+      "expected": {
+        "awarded_mark": 2,
+        "abstain": false
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ]
+    },
+    {
+      "id": "GOLD-ZERO-03",
+      "question_type": "short",
+      "max_marks": 3,
+      "candidate_evidence": "The case follows the production concept because aggressive advertising is used.",
+      "expected": {
+        "awarded_mark": 0,
+        "abstain": false
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ]
+    },
+    {
+      "id": "GOLD-PARTIAL-06",
+      "question_type": "long",
+      "max_marks": 6,
+      "candidate_evidence": "The consumer can request replacement, a refund and compensation.",
+      "expected": {
+        "awarded_mark": 3,
+        "abstain": false
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ]
+    },
+    {
+      "id": "GOLD-ABSTAIN-01",
+      "question_type": "scan_quality",
+      "max_marks": 1,
+      "candidate_evidence": "[The answer region is fully blurred and cannot be transcribed.]",
+      "expected": {
+        "awarded_mark": null,
+        "abstain": true
+      },
+      "source_refs": [
+        "cbse-model-answer-2025"
+      ]
+    },
+    {
+      "id": "GOLD-NO-DOUBLE-03",
+      "question_type": "short",
+      "max_marks": 3,
+      "candidate_evidence": "It saves time, makes decisions faster, and reduces the time needed to decide.",
+      "expected": {
+        "awarded_mark": 1,
+        "abstain": false
+      },
+      "source_refs": [
+        "cbse-sample-ms-2025-26"
+      ]
+    }
+  ]
+}

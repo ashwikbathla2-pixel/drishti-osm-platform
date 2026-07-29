@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Drishti_ScanDock")(type "KiCad")(uri "${KIPRJMOD}/drishti-scandock.kicad_sym")(options "")(descr "Project-local ScanDock symbols"))
+)
+
