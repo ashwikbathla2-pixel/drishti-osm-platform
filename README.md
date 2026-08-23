@@ -1,3 +1,6 @@
+# RESEARCH PAPER - [Uploading DRISHTI_Research_Paper (2).pdf…]()
+
+
 # Drishti
 
 Drishti is a forensic answer-evaluation workspace for scan intake, page-clarity review, teacher marking, AI-assisted grading, moderation, and QR-verifiable examination records.
